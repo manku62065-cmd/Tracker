@@ -27,7 +27,7 @@ jobs:
         with:
           packages: "platform-tools"
 
-      - name: Accept licenses & install SDK 37 if available
+      - name: Accept licenses & install SDK 37
         run: |
           SDK_MANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
           if [ -x "$SDK_MANAGER" ]; then
@@ -35,10 +35,10 @@ jobs:
             "$SDK_MANAGER" "platforms;android-37.0" || "$SDK_MANAGER" "platforms;android-37" || true
           fi
 
-      - name: Set up Gradle
+      - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: wrapper
+          gradle-version: "9.3.1"
 
       - name: Ensure debug keystore exists
         run: |
@@ -71,12 +71,15 @@ jobs:
         env:
           GRADLE_OPTS: "-Xmx4g -Dorg.gradle.daemon=false"
         run: |
-          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
-            chmod +x gradlew
-            ./gradlew :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace
-          else
-            echo "Wrapper missing, using setup Gradle"
-            gradle :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace
+          set -o pipefail
+          echo "Using Gradle version:"
+          gradle --version
+          if ! gradle :app:assembleDebug --no-daemon --no-configuration-cache 2>&1 | tee build-error.log; then
+            echo "### Build Error Log (last 80 lines)" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 80 build-error.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
 
       - name: Upload APK artifact
