@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "Habit": {
+      "title": "Habit",
+      "description": "A trackable daily habit within a specific month of 2027.",
+      "type": "object",
+      "properties": {
+        "monthKey": {
+          "type": "string",
+          "enum": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+          "description": "Three-letter month key."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the habit (1-100 chars)."
+        },
+        "target": {
+          "type": "integer",
+          "description": "Monthly target number of days (1-31)."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display ordering index (0-10000)."
+        },
+        "completedDays": {
+          "type": "array",
+          "description": "Unique 1-based day numbers completed in this month (max 31 integers)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp; client writes FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp; client writes FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["monthKey", "name", "target", "sortOrder", "completedDays", "createdAt", "updatedAt"]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "A monthly goal milestone within a specific month of 2027.",
+      "type": "object",
+      "properties": {
+        "monthKey": {
+          "type": "string",
+          "enum": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+          "description": "Three-letter month key."
+        },
+        "text": {
+          "type": "string",
+          "description": "Goal description text (1-160 chars)."
+        },
+        "done": {
+          "type": "boolean",
+          "description": "Whether the monthly goal has been completed."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display ordering index (0-10000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp; client writes FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp; client writes FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["monthKey", "text", "done", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "TrackerMeta": {
+      "title": "TrackerMeta",
+      "description": "Per-user tracker initialization flag and preferred active sheet tab.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean",
+          "description": "Whether initial default 2027 habits and goals have been seeded."
+        },
+        "activeTab": {
+          "type": "string",
+          "description": "Optional last selected tab (Overview or Jan-Dec)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp; client writes FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp; client writes FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["seeded", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "User-owned habit definitions and completed day lists for 2027."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/Goal" },
+      "description": "User-owned monthly goal milestones for 2027."
+    },
+    "/users/{userId}/meta/{docId}": {
+      "schema": { "$ref": "#/entities/TrackerMeta" },
+      "description": "User-owned tracker initialization and preferences document."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "2027 Habit Tracker",
+  "description": "Track daily habits, monthly goals, and annual progress across all 12 months of 2027 with cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

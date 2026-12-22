@@ -1,0 +1,124 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidMonthKey(key) {
+      return key is string && key in ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    }
+
+    function isValidHabit(data) {
+      return isValidMonthKey(data.monthKey) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.target is int && data.target >= 1 && data.target <= 31 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+             data.completedDays is list && data.completedDays.size() <= 31 &&
+             (data.completedDays.size() == 0 || data.completedDays[0] is int) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGoal(data) {
+      return isValidMonthKey(data.monthKey) &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 160 &&
+             data.done is bool &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMeta(data) {
+      return data.seeded is bool &&
+             (!('activeTab' in data) || (data.activeTab is string && data.activeTab.size() >= 3 && data.activeTab.size() <= 12)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/habits/{habitId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(habitId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(habitId) &&
+                       incoming().keys().hasAll(['monthKey', 'name', 'target', 'sortOrder', 'completedDays', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['monthKey', 'name', 'target', 'sortOrder', 'completedDays', 'createdAt', 'updatedAt']) &&
+                       isValidHabit(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(habitId) &&
+                       isValidHabit(incoming()) &&
+                       incoming().monthKey == existing().monthKey &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'target', 'sortOrder', 'completedDays', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(habitId);
+    }
+
+    match /users/{userId}/goals/{goalId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(goalId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(goalId) &&
+                       incoming().keys().hasAll(['monthKey', 'text', 'done', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['monthKey', 'text', 'done', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       isValidGoal(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(goalId) &&
+                       isValidGoal(incoming()) &&
+                       incoming().monthKey == existing().monthKey &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['text', 'done', 'sortOrder', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(goalId);
+    }
+
+    match /users/{userId}/meta/{docId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(docId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       incoming().keys().hasAll(['seeded', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['seeded', 'activeTab', 'createdAt', 'updatedAt']) &&
+                       isValidMeta(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       isValidMeta(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'activeTab', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(docId);
+    }
+  }
+}
