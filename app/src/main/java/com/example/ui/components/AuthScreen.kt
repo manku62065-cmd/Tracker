@@ -147,7 +147,10 @@ fun AuthScreen(
                     errorMessage = null
                     onAuthSuccess()
                 },
-                onAuthError = { msg -> errorMessage = msg }
+                onAuthError = { msg -> errorMessage = msg },
+                onAuthCancelled = {
+                    errorMessage = "Sign-in was cancelled. If you installed this APK from GitHub, make sure its signing SHA-1 is added in Firebase Console (Project settings → Your apps)."
+                }
             )
 
             if (errorMessage != null) {
