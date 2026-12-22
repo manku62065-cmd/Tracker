@@ -68,7 +68,7 @@ class HabitViewModel(
     ) { habits, goals, meta ->
         if (!appliedInitialTab && meta?.activeTab != null) {
             val tab = meta.activeTab
-            if (tab == "Overview" || Calendar2027.MONTHS.any { it.key == tab }) {
+            if (tab == "Overview" || tab == "Awards" || Calendar2027.MONTHS.any { it.key == tab }) {
                 _activeTab.value = tab
                 appliedInitialTab = true
             }
@@ -100,7 +100,7 @@ class HabitViewModel(
     }
 
     fun selectTab(tabKey: String) {
-        if (tabKey != "Overview" && Calendar2027.MONTHS.none { it.key == tabKey }) return
+        if (tabKey != "Overview" && tabKey != "Awards" && Calendar2027.MONTHS.none { it.key == tabKey }) return
         _activeTab.value = tabKey
         viewModelScope.launch {
             repository.saveActiveTab(tabKey)

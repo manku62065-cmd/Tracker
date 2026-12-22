@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.AchievementCalculator
 import com.example.data.GoalRecord
 import com.example.data.HabitRecord
 import com.example.data.TrackerStatsCalculator
@@ -52,10 +53,14 @@ fun AnnualOverviewScreen(
     habitsByMonth: Map<String, List<HabitRecord>>,
     goalsByMonth: Map<String, List<GoalRecord>>,
     onSelectMonth: (String) -> Unit,
+    onOpenAwards: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val annual = remember(habitsByMonth, goalsByMonth) {
         TrackerStatsCalculator.computeAnnualStats(habitsByMonth, goalsByMonth)
+    }
+    val awardSummary = remember(habitsByMonth, goalsByMonth) {
+        AchievementCalculator.compute(habitsByMonth, goalsByMonth)
     }
     val ext = LocalTrackerColors.current
 
@@ -161,6 +166,52 @@ fun AnnualOverviewScreen(
                         borderColor = ext.amberAccent.copy(alpha = 0.45f),
                         iconTint = ext.amberAccent,
                         modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        // Achievements Quick Card
+        item(key = "annual_awards_card") {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = ext.goalsCardBg,
+                border = BorderStroke(1.dp, ext.amberAccent.copy(alpha = 0.55f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenAwards)
+                    .testTag("overview_awards_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.EmojiEvents,
+                        contentDescription = null,
+                        tint = ext.amberAccent,
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Day, Week & Month Achievements",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "${awardSummary.unlockedCount}/${awardSummary.totalCount} unlocked · Best streak: ${awardSummary.longestStreak} days",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ext.mutedText
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        contentDescription = "Open achievements",
+                        tint = ext.amberAccent,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }

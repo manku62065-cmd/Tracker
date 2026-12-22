@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.AutoGraph
 import androidx.compose.material.icons.outlined.CalendarViewMonth
 import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
@@ -201,7 +202,13 @@ fun TrackerAppShell(
                                 AnnualOverviewScreen(
                                     habitsByMonth = snapshot.habitsByMonth,
                                     goalsByMonth = snapshot.goalsByMonth,
-                                    onSelectMonth = { viewModel.selectTab(it) }
+                                    onSelectMonth = { viewModel.selectTab(it) },
+                                    onOpenAwards = { viewModel.selectTab("Awards") }
+                                )
+                            } else if (tab == "Awards") {
+                                AchievementsScreen(
+                                    habitsByMonth = snapshot.habitsByMonth,
+                                    goalsByMonth = snapshot.goalsByMonth
                                 )
                             } else {
                                 val month = Calendar2027.monthByKey(tab)
@@ -417,15 +424,22 @@ private fun SheetBottomTabBar(
                 SheetTabItem(
                     label = "Overview",
                     isActive = activeTab == "Overview",
-                    showIcon = true,
+                    icon = Icons.Outlined.GridView,
                     onClick = { onSelectTab("Overview") },
                     modifier = Modifier.testTag("tab_overview")
+                )
+                SheetTabItem(
+                    label = "Awards",
+                    isActive = activeTab == "Awards",
+                    icon = Icons.Outlined.EmojiEvents,
+                    onClick = { onSelectTab("Awards") },
+                    modifier = Modifier.testTag("tab_awards")
                 )
                 Calendar2027.MONTHS.forEach { month ->
                     SheetTabItem(
                         label = month.key,
                         isActive = activeTab == month.key,
-                        showIcon = false,
+                        icon = null,
                         onClick = { onSelectTab(month.key) },
                         modifier = Modifier.testTag("tab_${month.key.lowercase()}")
                     )
@@ -439,7 +453,7 @@ private fun SheetBottomTabBar(
 private fun SheetTabItem(
     label: String,
     isActive: Boolean,
-    showIcon: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -458,7 +472,7 @@ private fun SheetTabItem(
         shadowElevation = if (isActive) 1.dp else 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = if (showIcon) 14.dp else 13.dp),
+            modifier = Modifier.padding(horizontal = if (icon != null) 14.dp else 13.dp),
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -467,9 +481,9 @@ private fun SheetTabItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                if (showIcon) {
+                if (icon != null) {
                     Icon(
-                        imageVector = Icons.Outlined.GridView,
+                        imageVector = icon,
                         contentDescription = null,
                         tint = textColor,
                         modifier = Modifier.size(15.dp)
@@ -487,7 +501,7 @@ private fun SheetTabItem(
             }
             Box(
                 modifier = Modifier
-                    .width(if (showIcon) 32.dp else 22.dp)
+                    .width(if (icon != null) 32.dp else 22.dp)
                     .height(3.dp)
                     .clip(RoundedCornerShape(2.dp))
                     .background(if (isActive) MaterialTheme.colorScheme.primary else Color.Transparent)
